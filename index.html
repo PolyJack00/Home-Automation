@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wohnzimmer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15131f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f1eef6;--surf:#fff;--ink:#1d1a2b;--mute:#6f6a85;--line:#ddd7ea;--tube:#e4dfef;--h:30;--s:100%;--on:1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -520,7 +524,8 @@ HERO.musik=()=>{
 SHEET.musik=()=>{
   const e=SP.err||SP.perr,er=e?`<p class="hint err">${esc(e)}</p>`:'';
   if(!SP.tok)return `<div class="sec"><h2>Spotify verbinden</h2><p class="hint">Steuert die Spotify-App auf deinem Handy (Spotify Premium nötig). Lege auf developer.spotify.com/dashboard eine App an und trage dort genau diese Redirect-URI ein:</p><code class="uri">${esc(RURI)}</code><div class="tm" style="margin-top:12px"><label>Client-ID<input id="cid" type="text" value="${esc(SP.cid)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div><div class="chips" style="margin-top:12px"><button data-act="splogin">Mit Spotify verbinden</button></div>${er}</div>`;
-  return er+slider('Lautstärke','vol',0,100,1)
+  const act=SP.dev.find(x=>x.is_active),noVol=act&&act.supports_volume===false;
+  return er+(noVol?`<div class="sec"><h2>Lautstärke</h2><p class="hint">Dieses Gerät lässt sich nicht aus der Ferne lauter oder leiser stellen. Nutze die Lautstärketasten am Handy oder am Lautsprecher.</p></div>`:slider('Lautstärke','vol',0,100,1))
    +`<div class="sec"><h2>Ausgabegerät</h2>${SP.dev.length?`<div class="chips">${SP.dev.map(d=>`<button data-act="spdev" data-id="${esc(d.id)}" aria-pressed="${d.is_active}">${esc(d.name)}</button>`).join('')}</div>`:''}<p class="hint">${SP.dev.length?'':'Kein Gerät gefunden. '}Öffne die Spotify-App auf dem Handy. Einen Bluetooth-Lautsprecher koppelst du in den Handy-Einstellungen, Spotify spielt dann automatisch darüber.</p></div>`
    +(SP.pl.length?`<div class="sec"><h2>Playlists</h2><div class="chips">${SP.pl.map(p=>`<button data-act="sppl" data-id="${esc(p.uri)}">${esc(p.name)}</button>`).join('')}</div></div>`:'')
    +chips('Schlaf-Timer','sleep',[[0,'Aus'],[15,'15 min'],[30,'30 min'],[60,'60 min']])
@@ -528,7 +533,7 @@ SHEET.musik=()=>{
 };
 
 let slT;
-HOOK.vol=v=>{if(SP.tok)spRun(()=>api('/me/player/volume?volume_percent='+v,'PUT'),900)};
+HOOK.vol=v=>{const a=SP.dev.find(x=>x.is_active);if(SP.tok&&!(a&&a.supports_volume===false))spRun(()=>api('/me/player/volume?volume_percent='+v,'PUT'),900)};
 HOOK.sleep=m=>{
   clearTimeout(slT);
   if(m)slT=setTimeout(()=>{spRun(()=>api('/me/player/pause','PUT'));S.sleep=0;if(pg==='musik')rend()},m*60000);
@@ -573,5 +578,6 @@ async function init(){
 }
 init();
 })();</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
